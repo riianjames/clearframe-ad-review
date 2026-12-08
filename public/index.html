@@ -11,8 +11,8 @@
   <aside class="sidebar">
     <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>clearframe</span></div>
     <div class="workspace-label">WORKSPACE</div>
-    <button class="nav-item active"><span class="nav-icon">▤</span> Ad review <span class="count">12</span></button>
-    <button class="nav-item"><span class="nav-icon">◫</span> Campaigns</button>
+    <button class="nav-item active" id="review-nav" aria-current="page"><span class="nav-icon">▤</span> Ad review <span class="count">12</span></button>
+    <button class="nav-item" id="campaign-nav"><span class="nav-icon">◫</span> Campaigns</button>
     <button class="nav-item"><span class="nav-icon">⌁</span> Policy library</button>
     <div class="side-bottom"><div class="side-divider"></div><button class="nav-item"><span class="nav-icon">⚙</span> Settings</button><div class="profile"><div class="avatar">AR</div><div><b>Alex Rivera</b><small>Compliance team</small></div><span class="dots">···</span></div></div>
   </aside>
@@ -20,7 +20,7 @@
   <main class="main">
     <header class="topbar"><div class="crumb">Workspace <span>/</span> Ad review <span>/</span> <b>Submission 0241</b></div><div class="top-actions"><div class="api-pill" id="api-pill"><span class="status-dot"></span><span id="api-label">Demo mode</span></div><button class="icon-btn" title="Notifications">♧<em></em></button><div class="top-avatar">AR</div></div></header>
 
-    <div class="page-wrap">
+    <div class="page-wrap" id="review-view">
       <div class="page-heading"><div><div class="eyebrow">CAMPAIGN REVIEW <span class="live-tag">● INTAKE</span></div><h1>Creator ad review</h1><p>Check a creator video against the campaign brief and brand safety policies.</p></div><button class="text-btn" id="sample-btn">↻ Load sample review</button></div>
 
       <section class="campaign-strip"><div class="campaign-logo">m</div><div class="campaign-info"><span>CAMPAIGN</span><strong>Veloura — Skin in your own light</strong><small>New makeup launch <b>·</b> Global <b>·</b> 6 active submissions</small></div><div class="campaign-brief"><span>BRIEF REQUIREMENT</span><p>Feature Veloura complexion products in a tutorial or product demo. No unsafe application or unsubstantiated skin-health claims.</p></div><button class="edit-brief" title="Edit campaign brief">✎</button></section>
@@ -49,6 +49,22 @@
       </div>
       <footer>Clearframe is a review assistant. Final enforcement decisions remain with your policy team.</footer>
     </div>
+    <section class="page-wrap hidden" id="campaign-view" aria-labelledby="campaign-title">
+      <div class="page-heading"><div><h1 id="campaign-title">Campaigns</h1><p>Browse the indexes available to this TwelveLabs workspace.</p></div></div>
+      <div class="queue-card">
+        <form id="campaign-access" class="campaign-field">
+          <label for="campaign-code">Campaigns access code</label>
+          <input type="password" id="campaign-code" required>
+          <button class="text-btn" type="submit">Load indexes</button>
+        </form>
+        <p id="campaign-status" role="status"></p>
+        <ul id="campaign-indexes" class="policy-list"></ul>
+        <div id="campaign-pagination" class="hidden">
+          <button class="text-btn" id="campaign-prev">Previous</button>
+          <button class="text-btn" id="campaign-next">Next</button>
+        </div>
+      </div>
+    </section>
   </main>
   <div class="toast hidden" id="toast"></div>
   <script src="/app.js"></script>

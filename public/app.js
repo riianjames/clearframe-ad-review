@@ -96,3 +96,73 @@ fetch('/api/status').then(r => r.json()).then(({ connected }) => {
   const pill = document.getElementById('api-pill'); document.getElementById('api-label').textContent = connected ? 'TwelveLabs connected' : 'Demo mode';
   if (connected) pill.classList.add('connected');
 }).catch(() => {});
+
+const reviewNav = document.getElementById('review-nav');
+const campaignNav = document.getElementById('campaign-nav');
+const campaignForm = document.getElementById('campaign-access');
+const campaignCode = document.getElementById('campaign-code');
+const campaignStatus = document.getElementById('campaign-status');
+const campaignIndexes = document.getElementById('campaign-indexes');
+const campaignPagination = document.getElementById('campaign-pagination');
+const campaignPrev = document.getElementById('campaign-prev');
+const campaignNext = document.getElementById('campaign-next');
+let indexPage = 1;
+
+function showWorkspace(campaigns) {
+  document.getElementById('review-view').classList.toggle('hidden', campaigns);
+  document.getElementById('campaign-view').classList.toggle('hidden', !campaigns);
+  const active = campaigns ? campaignNav : reviewNav;
+  const inactive = campaigns ? reviewNav : campaignNav;
+  active.classList.add('active');
+  active.setAttribute('aria-current', 'page');
+  inactive.classList.remove('active');
+  inactive.removeAttribute('aria-current');
+}
+
+async function loadCampaignIndexes(page) {
+  campaignForm.querySelector('button').disabled = true;
+  campaignPagination.classList.add('hidden');
+  campaignIndexes.replaceChildren();
+  campaignStatus.textContent = 'Loading TwelveLabs indexes…';
+
+  try {
+    const response = await fetch('/api/campaign-indexes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: campaignCode.value, page })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    indexPage = page;
+
+    for (const index of result.indexes) {
+      const row = document.createElement('li');
+      const name = document.createElement('strong');
+      const details = document.createElement('p');
+      name.textContent = index.name;
+      details.textContent = [Number.isInteger(index.videoCount) ? `${index.videoCount} videos` : '', ...index.models]
+        .filter(Boolean).join(' · ');
+      row.append(name, details);
+      campaignIndexes.append(row);
+    }
+    campaignStatus.textContent = result.indexes.length
+      ? `Page ${page} of ${result.totalPages || 1}`
+      : 'No indexes are available to this TwelveLabs workspace.';
+    campaignPagination.classList.toggle('hidden', result.totalPages <= 1);
+    campaignPrev.disabled = page <= 1;
+    campaignNext.disabled = page >= result.totalPages;
+  } catch (error) {
+    campaignStatus.textContent = error.message || 'Could not load indexes. Try again.';
+  } finally {
+    campaignForm.querySelector('button').disabled = false;
+  }
+}
+
+reviewNav.addEventListener('click', () => showWorkspace(false));
+campaignNav.addEventListener('click', () => showWorkspace(true));
+campaignForm.addEventListener('submit', event => {
+  event.preventDefault();
+  loadCampaignIndexes(1);
+});
+campaignPrev.addEventListener('click', () => loadCampaignIndexes(indexPage - 1));
+campaignNext.addEventListener('click', () => loadCampaignIndexes(indexPage + 1));
