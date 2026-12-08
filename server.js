@@ -3,7 +3,6 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { createHash, timingSafeEqual } = require('crypto');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -28,40 +27,41 @@ function demoRateLimit(req, res, next) {
 
 app.get('/api/status', (_req, res) => res.json({ connected: Boolean(process.env.TWELVELABS_API_KEY) }));
 
-app.post('/api/campaign-indexes', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const expected = process.env.CAMPAIGN_ACCESS_CODE_SHA256;
-  if (!/^[a-f0-9]{64}$/.test(expected || '') || !process.env.TWELVELABS_API_KEY) {
-    return res.status(503).json({ error: 'Campaign index access is not configured.' });
+app.get(['/api/campaign-indexes', '/api/campaign-indexes/:indexId/videos'], async (req, res) => {
+  if (!process.env.TWELVELABS_API_KEY) {
+    return res.status(503).json({ error: 'TwelveLabs is not configured.' });
   }
-
-  const supplied = createHash('sha256').update(String(req.body?.code ?? '')).digest();
-  if (!timingSafeEqual(supplied, Buffer.from(expected, 'hex'))) {
-    return res.status(401).json({ error: 'Enter a valid Campaigns access code.' });
+  const { indexId } = req.params;
+  if (indexId && !/^[a-f0-9]{24}$/i.test(indexId)) {
+    return res.status(400).json({ error: 'Invalid index.' });
   }
-
-  const page = Number(req.body?.page ?? 1);
+  const resource = indexId ? `indexes/${indexId}/videos` : 'indexes';
+  const page = Number(req.query.page ?? 1);
   if (!Number.isSafeInteger(page) || page < 1) {
     return res.status(400).json({ error: 'Invalid page number.' });
   }
 
   try {
-    const response = await fetch(`${API}/indexes?page=${page}&page_limit=20`, {
+    const response = await fetch(`${API}/${resource}?page=${page}&page_limit=20`, {
       headers: headers(),
       signal: AbortSignal.timeout(15000)
     });
     if (!response.ok) throw new Error('Index request failed');
     const { data, page_info } = await response.json();
     res.json({
-      indexes: data.map(index => ({
+      indexes: indexId ? (data ?? []).map(video => ({
+        name: video.system_metadata?.video_title || video.system_metadata?.filename || "Untitled video",
+        stream: video.hls?.video_url?.startsWith("https://") ? video.hls.video_url : null
+      })) : (data ?? []).map(index => ({
+        id: index._id,
         name: index.index_name,
         videoCount: index.video_count,
         models: (index.models ?? []).map(model => model.model_name)
       })),
-      totalPages: page_info.total_page
+      totalPages: page_info?.total_page ?? 1
     });
   } catch {
-    res.status(502).json({ error: 'Could not load indexes from TwelveLabs. Try again.' });
+    res.status(502).json({ error: 'Could not load the list from TwelveLabs. Try again.' });
   }
 });
 
