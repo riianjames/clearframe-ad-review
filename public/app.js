@@ -152,11 +152,113 @@ function showWorkspace(campaigns) {
   inactive.removeAttribute('aria-current');
 }
 
+let disposeHoverPreview;
+
+function stopHoverPreview() {
+  disposeHoverPreview?.();
+  disposeHoverPreview = null;
+}
+
+function videoCard(video) {
+  const row = document.createElement('li');
+  const card = document.createElement('button');
+  const frame = document.createElement('span');
+  const title = document.createElement('span');
+  card.type = 'button';
+  card.className = 'campaign-video-card';
+  frame.className = 'campaign-video-frame';
+  title.className = 'campaign-video-title';
+  title.textContent = video.name;
+  if (video.thumbnail) {
+    const poster = document.createElement('img');
+    poster.alt = '';
+    poster.loading = 'lazy';
+    poster.src = video.thumbnail;
+    poster.addEventListener('error', () => poster.remove());
+    frame.append(poster);
+  }
+  card.append(frame, title);
+  row.append(card);
+
+  if (!video.stream) {
+    card.disabled = true;
+    const note = document.createElement('small');
+    note.textContent = 'Playback unavailable';
+    card.append(note);
+    return row;
+  }
+
+  card.addEventListener('click', () => {
+    stopHoverPreview();
+    previewCampaignVideo(video);
+  });
+
+  let scrubber;
+  let progress;
+  let fraction = 0;
+  function seek() {
+    if (!scrubber || scrubber.seeking || !Number.isFinite(scrubber.duration)) return;
+    const target = fraction * Math.max(0, scrubber.duration - 0.1);
+    if (Math.abs(scrubber.currentTime - target) > 0.06) scrubber.currentTime = target;
+  }
+
+  function updatePosition(event) {
+    const bounds = frame.getBoundingClientRect();
+    fraction = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    if (progress) progress.style.width = `${fraction * 100}%`;
+    seek();
+  }
+
+  frame.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'touch') return;
+    stopHoverPreview();
+    const media = document.createElement('video');
+    media.muted = true;
+    media.playsInline = true;
+    media.preload = 'auto';
+    media.setAttribute('aria-hidden', 'true');
+    let stream;
+    if (media.canPlayType('application/vnd.apple.mpegurl')) {
+      media.src = video.stream;
+    } else if (window.Hls?.isSupported()) {
+      stream = new window.Hls({ maxBufferLength: 3 });
+      stream.loadSource(video.stream);
+      stream.attachMedia(media);
+    } else {
+      return;
+    }
+    scrubber = media;
+    progress = document.createElement('span');
+    progress.className = 'campaign-scrub-progress';
+    media.addEventListener('loadedmetadata', seek);
+    media.addEventListener('seeked', () => {
+      media.classList.add('preview-ready');
+      seek();
+    });
+    media.addEventListener('loadeddata', () => media.classList.add('preview-ready'));
+    frame.append(media, progress);
+    updatePosition(event);
+    disposeHoverPreview = () => {
+      scrubber = null;
+      stream?.destroy();
+      media.removeAttribute('src');
+      media.remove();
+      progress.remove();
+      progress = null;
+    };
+  });
+  frame.addEventListener('pointermove', updatePosition);
+  frame.addEventListener('pointerleave', () => { if (scrubber) stopHoverPreview(); });
+  return row;
+}
+
 async function loadCampaignIndexes(page) {
+  stopHoverPreview();
   listRequest?.abort();
   listRequest = new AbortController();
   const { signal } = listRequest;
   const index = activeIndex;
+  campaignIndexes.classList.toggle('campaign-video-grid', Boolean(index));
   const path = index ? `/api/campaign-indexes/${encodeURIComponent(index.id)}/videos` : '/api/campaign-indexes';
   campaignBack.classList.toggle('hidden', !index);
   document.getElementById('campaign-index-name').textContent = index?.name ?? '';
@@ -178,17 +280,15 @@ async function loadCampaignIndexes(page) {
       name.className = 'text-btn';
       name.textContent = index.name;
       if (activeIndex) {
-        name.disabled = !index.stream;
-        name.addEventListener('click', () => previewCampaignVideo(index));
-        details.textContent = index.stream ? '' : 'Playback unavailable.';
-      } else {
-        name.addEventListener('click', () => {
-          activeIndex = index;
-          loadCampaignIndexes(1);
-        });
-        details.textContent = [Number.isInteger(index.videoCount) ? `${index.videoCount} videos` : '', ...index.models]
-          .filter(Boolean).join(' · ');
+        campaignIndexes.append(videoCard(index));
+        continue;
       }
+      name.addEventListener('click', () => {
+        activeIndex = index;
+        loadCampaignIndexes(1);
+      });
+      details.textContent = [Number.isInteger(index.videoCount) ? `${index.videoCount} videos` : '', ...index.models]
+        .filter(Boolean).join(' · ');
       row.append(name, details);
       campaignIndexes.append(row);
     }
@@ -205,6 +305,7 @@ async function loadCampaignIndexes(page) {
 }
 
 reviewNav.addEventListener('click', () => {
+  stopHoverPreview();
   listRequest?.abort();
   stopCampaignPlayer();
   showWorkspace(false);
