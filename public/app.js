@@ -99,8 +99,41 @@ fetch('/api/status').then(r => r.json()).then(({ connected }) => {
 
 const reviewNav = document.getElementById('review-nav');
 const campaignNav = document.getElementById('campaign-nav');
-const campaignForm = document.getElementById('campaign-access');
-const campaignCode = document.getElementById('campaign-code');
+const campaignBack = document.getElementById('campaign-back');
+const preview = document.getElementById('campaign-preview');
+const player = document.getElementById('campaign-player');
+const playbackStatus = document.getElementById('campaign-playback-status');
+let activeIndex = null;
+let listRequest;
+let hls;
+
+function stopCampaignPlayer() {
+  hls?.destroy();
+  hls = null;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  preview.classList.add('hidden');
+  playbackStatus.textContent = '';
+}
+
+function previewCampaignVideo(video) {
+  stopCampaignPlayer();
+  document.getElementById('campaign-video-name').textContent = video.name;
+  preview.classList.remove('hidden');
+  if (player.canPlayType('application/vnd.apple.mpegurl')) {
+    player.src = video.stream;
+  } else if (window.Hls?.isSupported()) {
+    hls = new window.Hls();
+    hls.on(window.Hls.Events.ERROR, (_event, detail) => {
+      if (detail.fatal) playbackStatus.textContent = 'This stream could not be played.';
+    });
+    hls.loadSource(video.stream);
+    hls.attachMedia(player);
+  } else {
+    playbackStatus.textContent = 'HLS playback is unavailable in this browser.';
+  }
+}
 const campaignStatus = document.getElementById('campaign-status');
 const campaignIndexes = document.getElementById('campaign-indexes');
 const campaignPagination = document.getElementById('campaign-pagination');
@@ -120,49 +153,71 @@ function showWorkspace(campaigns) {
 }
 
 async function loadCampaignIndexes(page) {
-  campaignForm.querySelector('button').disabled = true;
+  listRequest?.abort();
+  listRequest = new AbortController();
+  const { signal } = listRequest;
+  const index = activeIndex;
+  const path = index ? `/api/campaign-indexes/${encodeURIComponent(index.id)}/videos` : '/api/campaign-indexes';
+  campaignBack.classList.toggle('hidden', !index);
+  document.getElementById('campaign-index-name').textContent = index?.name ?? '';
   campaignPagination.classList.add('hidden');
   campaignIndexes.replaceChildren();
-  campaignStatus.textContent = 'Loading TwelveLabs indexes…';
+  campaignStatus.textContent = index ? 'Loading videos…' : 'Loading indexes…';
 
   try {
-    const response = await fetch('/api/campaign-indexes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: campaignCode.value, page })
-    });
+    const response = await fetch(`${path}?page=${page}`, { signal });
     const result = await response.json();
+    if (signal.aborted) return;
     if (!response.ok) throw new Error(result.error);
     indexPage = page;
 
     for (const index of result.indexes) {
       const row = document.createElement('li');
-      const name = document.createElement('strong');
+      const name = document.createElement('button');
       const details = document.createElement('p');
+      name.className = 'text-btn';
       name.textContent = index.name;
-      details.textContent = [Number.isInteger(index.videoCount) ? `${index.videoCount} videos` : '', ...index.models]
-        .filter(Boolean).join(' · ');
+      if (activeIndex) {
+        name.disabled = !index.stream;
+        name.addEventListener('click', () => previewCampaignVideo(index));
+        details.textContent = index.stream ? '' : 'Playback unavailable.';
+      } else {
+        name.addEventListener('click', () => {
+          activeIndex = index;
+          loadCampaignIndexes(1);
+        });
+        details.textContent = [Number.isInteger(index.videoCount) ? `${index.videoCount} videos` : '', ...index.models]
+          .filter(Boolean).join(' · ');
+      }
       row.append(name, details);
       campaignIndexes.append(row);
     }
     campaignStatus.textContent = result.indexes.length
       ? `Page ${page} of ${result.totalPages || 1}`
-      : 'No indexes are available to this TwelveLabs workspace.';
+      : index ? 'No videos in this index.' : 'No indexes available.';
     campaignPagination.classList.toggle('hidden', result.totalPages <= 1);
     campaignPrev.disabled = page <= 1;
     campaignNext.disabled = page >= result.totalPages;
   } catch (error) {
+    if (signal.aborted) return;
     campaignStatus.textContent = error.message || 'Could not load indexes. Try again.';
-  } finally {
-    campaignForm.querySelector('button').disabled = false;
   }
 }
 
-reviewNav.addEventListener('click', () => showWorkspace(false));
-campaignNav.addEventListener('click', () => showWorkspace(true));
-campaignForm.addEventListener('submit', event => {
-  event.preventDefault();
-  loadCampaignIndexes(1);
+reviewNav.addEventListener('click', () => {
+  listRequest?.abort();
+  stopCampaignPlayer();
+  showWorkspace(false);
 });
+function openIndexes() {
+  stopCampaignPlayer();
+  activeIndex = null;
+  loadCampaignIndexes(1);
+}
+campaignNav.addEventListener('click', () => {
+  showWorkspace(true);
+  openIndexes();
+});
+campaignBack.addEventListener('click', openIndexes);
 campaignPrev.addEventListener('click', () => loadCampaignIndexes(indexPage - 1));
 campaignNext.addEventListener('click', () => loadCampaignIndexes(indexPage + 1));
