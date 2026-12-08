@@ -51,6 +51,7 @@ app.get(['/api/campaign-indexes', '/api/campaign-indexes/:indexId/videos'], asyn
     res.json({
       indexes: indexId ? (data ?? []).map(video => ({
         name: video.system_metadata?.video_title || video.system_metadata?.filename || "Untitled video",
+        thumbnail: (video.hls?.thumbnail_urls ?? []).find(url => typeof url === 'string' && url.startsWith('https://')) ?? null,
         stream: video.hls?.video_url?.startsWith("https://") ? video.hls.video_url : null
       })) : (data ?? []).map(index => ({
         id: index._id,
