@@ -142,8 +142,15 @@ function indexCard(index, signal) {
         image.src = preview.thumbnail;
         frame.append(image);
       }
-      summary.textContent = preview.description ? `Sample frame: ${preview.description}`
+      summary.textContent = preview.description ? preview.description
         : preview.empty ? 'This index has no videos.' : 'TwelveLabs summary unavailable.';
+      if (preview.description) {
+        const coverage = document.createElement('small');
+        const parts = [`${preview.analyzed + preview.frames} of ${preview.total} videos represented`];
+        if (preview.frames) parts.push(`${preview.frames} from thumbnails`);
+        coverage.textContent = parts.join(' · ');
+        card.append(coverage);
+      }
     } catch {
       if (!signal.aborted) summary.textContent = 'TwelveLabs summary unavailable.';
     }
