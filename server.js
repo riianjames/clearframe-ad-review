@@ -3,7 +3,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-
+const { createHash, timingSafeEqual } = require('crypto');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -13,11 +13,9 @@ const upload = multer({ dest: uploadDir, limits: { fileSize: 200 * 1024 * 1024 }
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-
 const API = 'https://api.twelvelabs.io/v1.3';
 const headers = () => ({ 'x-api-key': process.env.TWELVELABS_API_KEY });
 const uploadAttempts = new Map();
-
 
 function demoRateLimit(req, res, next) {
   const now = Date.now();
@@ -28,9 +26,44 @@ function demoRateLimit(req, res, next) {
   next();
 }
 
-
 app.get('/api/status', (_req, res) => res.json({ connected: Boolean(process.env.TWELVELABS_API_KEY) }));
 
+app.post('/api/campaign-indexes', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const expected = process.env.CAMPAIGN_ACCESS_CODE_SHA256;
+  if (!/^[a-f0-9]{64}$/.test(expected || '') || !process.env.TWELVELABS_API_KEY) {
+    return res.status(503).json({ error: 'Campaign index access is not configured.' });
+  }
+
+  const supplied = createHash('sha256').update(String(req.body?.code ?? '')).digest();
+  if (!timingSafeEqual(supplied, Buffer.from(expected, 'hex'))) {
+    return res.status(401).json({ error: 'Enter a valid Campaigns access code.' });
+  }
+
+  const page = Number(req.body?.page ?? 1);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    return res.status(400).json({ error: 'Invalid page number.' });
+  }
+
+  try {
+    const response = await fetch(`${API}/indexes?page=${page}&page_limit=20`, {
+      headers: headers(),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('Index request failed');
+    const { data, page_info } = await response.json();
+    res.json({
+      indexes: data.map(index => ({
+        name: index.index_name,
+        videoCount: index.video_count,
+        models: (index.models ?? []).map(model => model.model_name)
+      })),
+      totalPages: page_info.total_page
+    });
+  } catch {
+    res.status(502).json({ error: 'Could not load indexes from TwelveLabs. Try again.' });
+  }
+});
 
 app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res) => {
   if (!process.env.TWELVELABS_API_KEY) return res.status(503).json({ error: 'Add TWELVELABS_API_KEY to .env to analyze uploaded videos. Demo results are available in the interface.' });
@@ -46,7 +79,6 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
     if (!assetResponse.ok) throw new Error(asset.message || asset.error || `TwelveLabs upload failed (${assetResponse.status})`);
     assetId = asset._id;
 
-
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
@@ -57,7 +89,6 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
       if (current.status === 'failed') throw new Error(current.error || 'TwelveLabs could not process this video.');
     }
     if (!ready) throw new Error('Video processing is taking longer than expected. Please retry in a moment.');
-
 
     const schema = {
       type: 'object',
@@ -90,8 +121,6 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
   }
 });
 
-
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`Clearframe is running on port ${port}`));
-
