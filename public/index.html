@@ -52,6 +52,15 @@
     <section class="page-wrap hidden" id="campaign-view" aria-labelledby="campaign-title">
       <div class="page-heading"><div><h1 id="campaign-title">Campaigns</h1><p>Browse the indexes available to this TwelveLabs workspace.</p></div></div>
       <div class="queue-card">
+        <div class="hidden" id="index-detail">
+          <button class="text-btn" id="index-back">← All indexes</button>
+          <h2 id="index-name"></h2>
+          <div class="campaign-field"><label for="index-brief">Campaign brief</label><textarea id="index-brief" rows="3"></textarea></div>
+          <button class="text-btn" id="index-review">Review index</button>
+          <p id="index-progress" role="status"></p>
+          <div id="index-watch" class="video-preview hidden"><video id="index-player" controls playsinline></video><p id="index-playback-status" role="status"></p></div>
+          <div id="index-evidence"></div>
+        </div>
         <p id="campaign-status" role="status"></p>
         <ul id="campaign-indexes" class="campaign-video-grid"></ul>
         <div id="campaign-pagination" class="hidden">
@@ -62,6 +71,7 @@
     </section>
   </main>
   <div class="toast hidden" id="toast"></div>
+  <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js"></script>
   <script defer src="/app.js"></script>
 </body>
 </html>
