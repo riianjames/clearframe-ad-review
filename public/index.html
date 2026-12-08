@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clearframe — Ad Safety Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>clearframe</span></div>
+    <div class="workspace-label">WORKSPACE</div>
+    <button class="nav-item active"><span class="nav-icon">▤</span> Ad review <span class="count">12</span></button>
+    <button class="nav-item"><span class="nav-icon">◫</span> Campaigns</button>
+    <button class="nav-item"><span class="nav-icon">⌁</span> Policy library</button>
+    <div class="side-bottom"><div class="side-divider"></div><button class="nav-item"><span class="nav-icon">⚙</span> Settings</button><div class="profile"><div class="avatar">AR</div><div><b>Alex Rivera</b><small>Compliance team</small></div><span class="dots">···</span></div></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div class="crumb">Workspace <span>/</span> Ad review <span>/</span> <b>Submission 0241</b></div><div class="top-actions"><div class="api-pill" id="api-pill"><span class="status-dot"></span><span id="api-label">Demo mode</span></div><button class="icon-btn" title="Notifications">♧<em></em></button><div class="top-avatar">AR</div></div></header>
+
+    <div class="page-wrap">
+      <div class="page-heading"><div><div class="eyebrow">CAMPAIGN REVIEW <span class="live-tag">● INTAKE</span></div><h1>Creator ad review</h1><p>Check a creator video against the campaign brief and brand safety policies.</p></div><button class="text-btn" id="sample-btn">↻ Load sample review</button></div>
+
+      <section class="campaign-strip"><div class="campaign-logo">m</div><div class="campaign-info"><span>CAMPAIGN</span><strong>Veloura — Skin in your own light</strong><small>New makeup launch <b>·</b> Global <b>·</b> 6 active submissions</small></div><div class="campaign-brief"><span>BRIEF REQUIREMENT</span><p>Feature Veloura complexion products in a tutorial or product demo. No unsafe application or unsubstantiated skin-health claims.</p></div><button class="edit-brief" title="Edit campaign brief">✎</button></section>
+
+      <div class="review-grid">
+        <section class="left-col">
+          <div class="section-title"><div><h2>Video submission</h2><span class="subtle">Creator content · Paid placement</span></div><span class="step">01 / 02</span></div>
+          <div class="upload-box" id="dropzone">
+            <input type="file" id="video-input" accept="video/*" hidden>
+            <div class="upload-content" id="upload-content"><div class="upload-icon">↑</div><strong>Drop a creator video to review</strong><span>or <button id="browse-btn" class="inline-link">browse files</button></span><small>MP4, MOV, or WebM · up to 200 MB</small></div>
+            <div class="file-selected hidden" id="file-selected"><div class="file-icon">▶</div><div class="file-copy"><b id="file-name">video.mp4</b><small id="file-size">Ready to analyze</small></div><button id="remove-file" class="remove-file">×</button></div>
+          </div>
+          <div class="video-preview hidden" id="video-preview-wrap"><video id="video-preview" controls playsinline></video></div>
+          <div class="campaign-field"><label for="campaign-brief">CAMPAIGN BRIEF <span>Used to assess relevance</span></label><textarea id="campaign-brief" rows="3">Feature Veloura complexion products in a tutorial or product demo. No unsafe application or unsubstantiated skin-health claims.</textarea></div>
+          <button class="analyze-btn" id="analyze-btn"><span>✦</span> Analyze video <span class="btn-arrow">→</span></button>
+          <div class="powered"><span class="tw-icon">◉</span> Video understanding by <b>TwelveLabs</b><span class="model-note">Pegasus 1.6</span></div>
+
+          <div class="analysis-panel hidden" id="analysis-panel"><div class="panel-head"><div><div class="eyebrow">REVIEW RESULT</div><h2>Decision & evidence</h2></div><button class="text-btn" id="export-btn">↓ Export report</button></div><div id="result-content"></div></div>
+        </section>
+
+        <aside class="right-col">
+          <div class="queue-card"><div class="queue-top"><div><span class="eyebrow">REVIEW QUEUE</span><h3>Today’s submissions</h3></div><button class="tiny-action">•••</button></div><div class="queue-stats"><div><b>12</b><span>To review</span></div><div><b>08</b><span>Reviewed</span></div><div><b>02</b><span>Escalated</span></div></div><div class="queue-progress"><span></span></div><div class="queue-foot"><span>Today’s progress</span><b>40%</b></div></div>
+          <div class="policy-card"><div class="policy-head"><div><span class="eyebrow">ACTIVE POLICY SET</span><h3>Beauty · Global v2.4</h3></div><span class="policy-badge">6 rules</span></div><div class="policy-list"><div><span class="policy-check">✓</span>Hate & harassment</div><div><span class="policy-check">✓</span>Profanity & explicit language</div><div><span class="policy-check">✓</span>Drugs & illegal behavior</div><div><span class="policy-check">✓</span>Unsafe product usage</div><div><span class="policy-check">✓</span>Medical / cosmetic claims</div><div><span class="policy-check">✓</span>Campaign relevance</div></div><button class="policy-link">View policy thresholds <span>→</span></button></div>
+          <div class="trust-card"><span class="trust-icon">✳</span><div><b>Built for explainable review</b><p>Every flagged signal links to a moment in the video. Uncertain cases are routed for a human decision.</p></div></div>
+        </aside>
+      </div>
+      <footer>Clearframe is a review assistant. Final enforcement decisions remain with your policy team.</footer>
+    </div>
+  </main>
+  <div class="toast hidden" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

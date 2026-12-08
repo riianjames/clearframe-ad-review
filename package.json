@@ -1,0 +1,15 @@
+{
+  "name": "clearframe-ad-review",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TwelveLabs-powered video ad compliance review prototype",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^2.5.0"
+  }
+}
