@@ -4,6 +4,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
+
 const app = express();
 app.set('trust proxy', 1);
 const uploadDir = path.join(__dirname, 'uploads');
@@ -12,9 +13,11 @@ const upload = multer({ dest: uploadDir, limits: { fileSize: 200 * 1024 * 1024 }
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+
 const API = 'https://api.twelvelabs.io/v1.3';
 const headers = () => ({ 'x-api-key': process.env.TWELVELABS_API_KEY });
 const uploadAttempts = new Map();
+
 
 function demoRateLimit(req, res, next) {
   const now = Date.now();
@@ -25,7 +28,9 @@ function demoRateLimit(req, res, next) {
   next();
 }
 
+
 app.get('/api/status', (_req, res) => res.json({ connected: Boolean(process.env.TWELVELABS_API_KEY) }));
+
 
 app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res) => {
   if (!process.env.TWELVELABS_API_KEY) return res.status(503).json({ error: 'Add TWELVELABS_API_KEY to .env to analyze uploaded videos. Demo results are available in the interface.' });
@@ -41,6 +46,7 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
     if (!assetResponse.ok) throw new Error(asset.message || asset.error || `TwelveLabs upload failed (${assetResponse.status})`);
     assetId = asset._id;
 
+
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 2000));
@@ -51,6 +57,7 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
       if (current.status === 'failed') throw new Error(current.error || 'TwelveLabs could not process this video.');
     }
     if (!ready) throw new Error('Video processing is taking longer than expected. Please retry in a moment.');
+
 
     const schema = {
       type: 'object',
@@ -66,7 +73,7 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
     const analysisResponse = await fetch(`${API}/analyze`, {
       method: 'POST',
       headers: { ...headers(), 'content-type': 'application/json' },
-      body: JSON.stringify({ model_name: 'pegasus1.6', video: { type: 'asset', asset_id: assetId }, prompt, stream: false, temperature: 0.1, max_tokens: 4096, response_format: { type: 'json_schema', json_schema: schema } })
+      body: JSON.stringify({ model_name: 'pegasus1.6', video: { type: 'asset_id', asset_id: assetId }, prompt, stream: false, temperature: 0.1, max_tokens: 4096, response_format: { type: 'json_schema', json_schema: schema } })
     });
     const analysis = await analysisResponse.json();
     if (!analysisResponse.ok) throw new Error(analysis.message || analysis.error || `TwelveLabs analysis failed (${analysisResponse.status})`);
@@ -83,6 +90,8 @@ app.post('/api/analyze', demoRateLimit, upload.single('video'), async (req, res)
   }
 });
 
+
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`Clearframe is running on port ${port}`));
+
